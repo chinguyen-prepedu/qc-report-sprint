@@ -1,0 +1,927 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>QC Sprint Report — Learning 1 Squad Sprint 71</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600;700&display=swap');
+
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --surface2: #1c2330;
+    --border: #30363d;
+    --text: #e6edf3;
+    --text-muted: #8b949e;
+    --green: #3fb950;
+    --green-dim: #1a4226;
+    --yellow: #d29922;
+    --yellow-dim: #2d2006;
+    --red: #f85149;
+    --red-dim: #3d1a1a;
+    --blue: #58a6ff;
+    --blue-dim: #0d2340;
+    --purple: #bc8cff;
+    --accent: #58a6ff;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'IBM Plex Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* HEADER */
+  .header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 24px 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .sprint-badge {
+    background: var(--blue-dim);
+    border: 1px solid var(--blue);
+    color: var(--blue);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 4px 10px;
+    border-radius: 4px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .header h1 {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .header h1 span { color: var(--text-muted); font-weight: 400; }
+  .header-meta {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    text-align: right;
+    line-height: 1.8;
+  }
+
+  /* TABS */
+  .tabs-wrapper {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    display: flex;
+    gap: 0;
+  }
+  .tab-btn {
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    color: var(--text-muted);
+    font-family: 'IBM Plex Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 14px 20px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active {
+    color: var(--blue);
+    border-bottom-color: var(--blue);
+  }
+  .tab-count {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    padding: 1px 7px;
+    color: var(--text-muted);
+  }
+  .tab-btn.active .tab-count { background: var(--blue-dim); border-color: var(--blue); color: var(--blue); }
+
+  /* MAIN CONTENT */
+  .main { padding: 32px 40px; max-width: 1400px; margin: 0 auto; }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* METRIC CARDS */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+  .metric-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+  .metric-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .metric-card.good::before { background: var(--green); }
+  .metric-card.warn::before { background: var(--yellow); }
+  .metric-card.bad::before { background: var(--red); }
+  .metric-card.info::before { background: var(--blue); }
+
+  .metric-label {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 10px;
+  }
+  .metric-value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .metric-card.good .metric-value { color: var(--green); }
+  .metric-card.warn .metric-value { color: var(--yellow); }
+  .metric-card.bad .metric-value { color: var(--red); }
+  .metric-card.info .metric-value { color: var(--blue); }
+  .metric-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .metric-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 3px;
+    margin-top: 8px;
+  }
+  .badge-good { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+  .badge-warn { background: var(--yellow-dim); color: var(--yellow); border: 1px solid var(--yellow); }
+  .badge-bad { background: var(--red-dim); color: var(--red); border: 1px solid var(--red); }
+
+  /* CHARTS GRID */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 32px;
+  }
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 24px;
+  }
+  .chart-card.full { grid-column: 1 / -1; }
+  .chart-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .chart-title::before {
+    content: '';
+    width: 3px;
+    height: 14px;
+    background: var(--blue);
+    border-radius: 2px;
+  }
+  .chart-wrap { position: relative; height: 240px; }
+  .chart-wrap.tall { height: 280px; }
+
+  /* SECTION */
+  .section { margin-bottom: 32px; }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .section-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 4px;
+    color: var(--text-muted);
+  }
+
+  /* EPIC CARDS */
+  .epic-list { display: flex; flex-direction: column; gap: 12px; }
+  .epic-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .epic-header {
+    padding: 14px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    user-select: none;
+    transition: background 0.15s;
+  }
+  .epic-header:hover { background: var(--surface2); }
+  .epic-key {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    padding: 2px 8px;
+    border-radius: 4px;
+    color: var(--blue);
+    white-space: nowrap;
+  }
+  .epic-name {
+    font-size: 14px;
+    font-weight: 500;
+    flex: 1;
+  }
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+  .progress-bar-outer {
+    width: 120px;
+    height: 6px;
+    background: var(--surface2);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-bar-inner {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.6s ease;
+  }
+  .progress-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .epic-body { display: none; padding: 0 18px 14px; }
+  .epic-body.open { display: block; }
+  .chevron {
+    color: var(--text-muted);
+    font-size: 12px;
+    transition: transform 0.2s;
+  }
+  .epic-header.open .chevron { transform: rotate(90deg); }
+
+  /* TABLE */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    margin-top: 8px;
+  }
+  .data-table th {
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  .data-table td {
+    padding: 9px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--surface2); }
+
+  .key-link {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--blue);
+    text-decoration: none;
+    background: var(--blue-dim);
+    border: 1px solid rgba(88,166,255,0.3);
+    padding: 2px 6px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .key-link:hover { border-color: var(--blue); }
+
+  .status-pill {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 2px 8px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .s-done { background: var(--green-dim); color: var(--green); border: 1px solid var(--green); }
+  .s-stg { background: #0d2d26; color: #3ddba4; border: 1px solid #3ddba4; }
+  .s-prd { background: #1a2d0d; color: #7ee36a; border: 1px solid #7ee36a; }
+  .s-testing { background: #2d1a0d; color: #f0a05a; border: 1px solid #f0a05a; }
+  .s-waiting { background: var(--yellow-dim); color: var(--yellow); border: 1px solid var(--yellow); }
+  .s-todo { background: var(--surface2); color: var(--text-muted); border: 1px solid var(--border); }
+
+  .priority-icon { font-size: 13px; }
+  .pts-badge {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .pts-badge.has-pts { color: var(--purple); }
+  .pts-badge.no-pts { color: var(--red); opacity: 0.7; }
+
+  .assignee-chip {
+    font-size: 12px;
+    white-space: nowrap;
+    color: var(--text);
+  }
+
+  /* ALERT BOXES */
+  .alert {
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    margin-top: 10px;
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .alert-warn { background: var(--yellow-dim); border: 1px solid rgba(210,153,34,0.4); color: #e6c56b; }
+  .alert-error { background: var(--red-dim); border: 1px solid rgba(248,81,73,0.4); color: #f08080; }
+  .alert-info { background: var(--blue-dim); border: 1px solid rgba(88,166,255,0.3); color: #8bc4ff; }
+  .alert-icon { font-size: 14px; flex-shrink: 0; margin-top: 1px; }
+
+  /* BUG TABLE */
+  .platform-badge {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-weight: 500;
+  }
+  .plat-web { background: #0d2340; color: #58a6ff; border: 1px solid rgba(88,166,255,0.4); }
+  .plat-app { background: #2d1040; color: #bc8cff; border: 1px solid rgba(188,140,255,0.4); }
+  .plat-api { background: #0d2d26; color: #3ddba4; border: 1px solid rgba(61,219,164,0.4); }
+  .plat-unknown { background: var(--surface2); color: var(--text-muted); border: 1px solid var(--border); }
+
+  .bug-type-badge {
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 3px;
+  }
+  .type-gui { background: #1a2040; color: #89b4fa; border: 1px solid rgba(137,180,250,0.3); }
+  .type-func { background: #1a1a2d; color: #cba6f7; border: 1px solid rgba(203,166,247,0.3); }
+  .type-content { background: #0d2d20; color: #a6e3a1; border: 1px solid rgba(166,227,161,0.3); }
+  .type-unknown { background: var(--surface2); color: var(--text-muted); border: 1px solid var(--border); }
+
+  /* FOOTER */
+  .footer {
+    text-align: center;
+    padding: 24px 40px;
+    border-top: 1px solid var(--border);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 40px;
+  }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 6px; height: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+  /* Quality table */
+  .quality-row td:nth-child(3) { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--text-muted); }
+
+  /* EVALUATION SECTION */
+  .eval-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    margin-bottom: 32px;
+  }
+  .eval-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .eval-header-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .eval-header-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-left: auto;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .eval-body { padding: 20px; }
+  .eval-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+  }
+  .eval-col {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+  }
+  .eval-col-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .eval-col.strengths .eval-col-title { color: var(--green); }
+  .eval-col.weaknesses .eval-col-title { color: var(--yellow); }
+  .eval-col.recommendations .eval-col-title { color: var(--blue); }
+  .eval-col.strengths { border-top: 2px solid var(--green); }
+  .eval-col.weaknesses { border-top: 2px solid var(--yellow); }
+  .eval-col.recommendations { border-top: 2px solid var(--blue); }
+  .eval-item {
+    font-size: 13px;
+    color: var(--text);
+    padding: 7px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    line-height: 1.5;
+  }
+  .eval-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .eval-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 6px;
+  }
+  .strengths .eval-dot { background: var(--green); }
+  .weaknesses .eval-dot { background: var(--yellow); }
+  .recommendations .eval-dot { background: var(--blue); }
+
+  /* BENCHMARK TABLE */
+  .benchmark-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  .benchmark-table th {
+    text-align: left;
+    padding: 10px 14px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+  .benchmark-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+  .benchmark-table tr:last-child td { border-bottom: none; }
+  .benchmark-table tr:hover td { background: var(--surface2); }
+  .bm-value { font-family: 'IBM Plex Mono', monospace; font-weight: 600; font-size: 14px; }
+  .bm-bar-outer { width: 100px; height: 5px; background: var(--surface2); border-radius: 3px; display: inline-block; vertical-align: middle; margin-left: 8px; }
+  .bm-bar-inner { height: 100%; border-radius: 3px; display: inline-block; }
+
+  @media (max-width: 900px) {
+    .eval-grid { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 768px) {
+    .header { padding: 16px 20px; flex-wrap: wrap; gap: 8px; }
+    .main { padding: 20px; }
+    .charts-grid { grid-template-columns: 1fr; }
+    .tabs-wrapper { padding: 0 20px; }
+    .metrics-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="header">
+  <div class="header-left">
+    <div class="sprint-badge">Sprint 71</div>
+    <div>
+      <h1>QC Report — <span>Learning 1 Squad</span></h1>
+      <div style="font-size:12px;color:var(--text-muted);margin-top:2px;">LEARN 1 Sprint 71 · 10/03/2026 – 24/03/2026</div>
+    </div>
+  </div>
+  <div class="header-meta">Ngày xuất: 24/03/2026<br>Data source: Jira · prepvn.atlassian.net</div>
+</div>
+
+<div class="tabs-wrapper">
+  <button class="tab-btn active" onclick="switchTab('task')">📋 Tasks <span class="tab-count">44</span></button>
+  <button class="tab-btn" onclick="switchTab('bug')">🐛 Bugs <span class="tab-count">22</span></button>
+</div>
+
+<div class="main">
+<div id="tab-task" class="tab-content active">
+  <div class="metrics-grid">
+    <div class="metric-card bad"><div class="metric-label">Completion Rate</div><div class="metric-value">40.9%</div><div class="metric-sub">18 / 44 tasks</div><div class="metric-badge badge-bad">❌ Nguy hiểm</div></div>
+    <div class="metric-card info"><div class="metric-label">Story Points</div><div class="metric-value">47</div><div class="metric-sub">/ 135 pts (34.8%)</div><div class="metric-badge" style="background:var(--blue-dim);color:var(--blue);border:1px solid var(--blue);">34.8% done</div></div>
+    <div class="metric-card warn"><div class="metric-label">Chưa hoàn thành</div><div class="metric-value">26</div><div class="metric-sub">88 pts còn lại</div><div class="metric-badge badge-warn">⚠️ Nhiều task chưa xong</div></div>
+    <div class="metric-card warn"><div class="metric-label">Thiếu Story Points</div><div class="metric-value">2</div><div class="metric-sub">tasks chưa gán SP</div></div>
+    <div class="metric-card info"><div class="metric-label">Điểm TB / Task</div><div class="metric-value">2.6</div><div class="metric-sub">pts / task done</div></div>
+    <div class="metric-card bad"><div class="metric-label">Epic bị chậm</div><div class="metric-value">4</div><div class="metric-sub">LEA3-549, LEA3-548</div><div class="metric-badge badge-bad">❌ Cần escalate</div></div>
+    <div class="metric-card warn"><div class="metric-label">Carry-Over Rate</div><div class="metric-value">22.7%</div><div class="metric-sub">10 / 44 tasks</div><div class="metric-badge badge-warn">⚠️ Cần cải thiện</div></div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title">Hoàn thành theo Epic</div><div class="chart-wrap"><canvas id="chartEpicBar"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Phân bổ Story Points</div><div class="chart-wrap"><canvas id="chartPoints"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Trạng thái Task</div><div class="chart-wrap"><canvas id="chartStatus"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Assignee</div><div class="chart-wrap"><canvas id="chartAssignee"></canvas></div></div>
+    <div class="chart-card full"><div class="chart-title">Carry-Over Analysis</div><div class="chart-wrap"><canvas id="chartCarryOver"></canvas></div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-header"><div class="section-title">📊 Đánh giá Sprint</div></div>
+    <div class="eval-grid" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:24px">
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:20px;border-top:2px solid var(--green)"><h4 style="color:var(--green);font-size:13px;margin-bottom:12px">✅ Điểm mạnh</h4><ul style="font-size:13px;line-height:1.8;padding-left:16px;color:var(--text-muted)"><li>Bug Fix Rate <strong style="color:var(--green)">95.5%</strong></li><li>Không có bug High/Critical</li><li>Carry-over rate chỉ <strong>22.7%</strong></li><li>2 Epic đạt 100%</li></ul></div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:20px;border-top:2px solid var(--yellow)"><h4 style="color:var(--yellow);font-size:13px;margin-bottom:12px">⚠️ Điểm yếu</h4><ul style="font-size:13px;line-height:1.8;padding-left:16px;color:var(--text-muted)"><li>Completion Rate <strong style="color:var(--red)">40.9%</strong> — dưới benchmark 80%</li><li>Bug/SP <strong style="color:var(--red)">46.8%</strong> — vượt xa ngưỡng 15%</li><li>4 Epic dưới 80%</li><li>26 task chưa hoàn thành</li></ul></div>
+      <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:20px;border-top:2px solid var(--blue)"><h4 style="color:var(--blue);font-size:13px;margin-bottom:12px">💡 Khuyến nghị</h4><ul style="font-size:13px;line-height:1.8;padding-left:16px;color:var(--text-muted)"><li>Ưu tiên hoàn thành task TESTING/WAITING</li><li>Bổ sung SP cho task thiếu</li><li>Code review kỹ hơn feature VWR</li><li>QC pick test sớm pipeline</li></ul></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header"><div class="section-title">🔄 Carry-Over Tasks</div><div class="section-badge">10 tasks</div></div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow-x:auto">
+      <table class="data-table"><thead><tr><th>#</th><th>Key</th><th>Summary</th><th>Kéo từ</th><th>Status</th><th>Pts</th><th>Priority</th><th>Assignee</th></tr></thead>
+      <tbody><tr style="background:rgba(248,81,73,0.06)"><td>1</td><td><code>LEA1-825</code></td><td>Cấu hình push noti trên Clevertap nhắc nhở user giữ streak </td><td style="font-family:monospace;font-size:11px;color:var(--text-muted)">Sprint 69</td><td><span style="color:var(--red);font-size:12px">[DEV] Wait Deploy</span></td><td>3</td><td>🔴 Highest</td><td>Kiều Anh Hà</td></tr>
+<tr><td>2</td><td><code>LEA1-865</code></td><td>[BE] Chuyển các cấu hình hardcode liên quan đến việc check product lin</td><td style="font-family:monospace;font-size:11px;color:var(--text-muted)">Sprint 69</td><td><span style="color:var(--green);font-size:12px">[PRD] Wait Deploy</span></td><td>5</td><td>🟠 High</td><td>Đức Sơn Ngô</td></tr>
+<tr><td>3</td><td><code>LEA1-973</code></td><td>[BE] Trả layout type cho dạng bài Single Choice</td><td style="font-family:monospace;font-size:11px;color:var(--text-muted)">Sprint 70</td><td><span style="color:var(--green);font-size:12px">[STG] Wait Deploy</span></td><td>1</td><td>🟡 Medium</td><td>thep200</td></tr>
+<tr><td>4</td><td><code>LEA1-969</code></td><td>[BE] Update Package PrepModel và cập nhật Cấu hình cho Product Line HS</td><td style="font-family:monospace;font-size:11px;color:var(--text-muted)">Sprint 70</td><td><span style="color:var(--green);font-size:12px">[STG] Wait Deploy</span></td><td>2</td><td>🟡 Medium</td><td>thep200</td></tr>
+<tr><td>5</td><td><code>LEA1-958</code></td><td>[WEB] Bổ sung layout hiển thị mới cho dạng bài Single Choice</td><td style="font-family:monospace;font-size:11px;color:var(--text-muted)">Sprint 70</td><td><span style="color:var(--green);font-size:12px">[STG] Wait Deploy</span></td><td>3</td><td>🟡 Medium</td><td>Trần Khắc Bình Dương</td></tr>
+<tr><td>6</td><td><code>LEA1-957</code></td><td>[APP] Bổ sung layout hiển thị mới cho dạng bài Single Choice</td><td style="font-family:monospace;font-size:11px;color:var(--text-muted)">Sprint 70</td><td><span style="color:var(--green);font-size:12px">[STG] Wait Deploy</span></td><td>3</td><td>🟡 Medium</td><td>cuongnghiem</td></tr>
+<tr style="background:rgba(248,81,73,0.06)"><td>7</td><td><code>LEA1-872</code></td><td>[WEB] Apply design system mới cho màn Course detail</td><td style="font-family:monospace;font-size:11px;color:var(--text-muted)">Sprint 69</td><td><span style="color:var(--red);font-size:12px">TESTING</span></td><td>5</td><td>🔵 Low</td><td>Trần Khắc Bình Dương</td></tr>
+<tr><td>8</td><td><code>LEA1-871</code></td><td>[APP] Apply design system mới cho màn Course detail</td><td style="font-family:monospace;font-size:11px;color:var(--text-muted)">Sprint 69</td><td><span style="color:var(--green);font-size:12px">[STG] Wait Deploy</span></td><td>5</td><td>🔵 Low</td><td>cuongnghiem</td></tr>
+<tr style="background:rgba(248,81,73,0.06)"><td>9</td><td><code>LEA1-811</code></td><td>[WEB] Apply design system mới cho màn My Course</td><td style="font-family:monospace;font-size:11px;color:var(--text-muted)">Sprint 69</td><td><span style="color:var(--red);font-size:12px">TESTING</span></td><td>5</td><td>🔵 Low</td><td>Nguyễn Văn Khánh</td></tr>
+<tr><td>10</td><td><code>LEA1-810</code></td><td>[APP] Apply design system mới cho màn My Course</td><td style="font-family:monospace;font-size:11px;color:var(--text-muted)">Sprint 69</td><td><span style="color:var(--green);font-size:12px">[STG] Wait Deploy</span></td><td>3</td><td>🔵 Low</td><td>cuongnghiem</td></tr>
+</tbody></table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header"><div class="section-title">Chi tiết theo Epic</div><div class="section-badge">6 epics</div></div>
+    <div class="epic-list"><div class="epic-card">
+<div class="epic-header" onclick="toggleEpic(this)">
+  <span class="chevron">▶</span>
+  <span class="epic-key">LEA1-802</span>
+  <span class="epic-name">Teacher Bee AI in Test Practice</span>
+  <div class="progress-wrap">
+    <div class="progress-bar-outer"><div class="progress-bar-inner" style="width:100.0%;background:var(--green)"></div></div>
+    <span class="progress-label" style="color:var(--green)">2/2 · 100.0%</span>
+    <span style="font-size:16px">✅</span>
+  </div>
+</div>
+<div class="epic-body">
+  <table class="data-table">
+    <thead><tr><th>Key</th><th>Summary</th><th>Status</th><th>Pts</th><th>Priority</th><th>Assignee</th></tr></thead>
+    <tbody><tr><td><a class="key-link" href="#">LEA1-923</a></td><td>[WEB] Cho phép truy cập Teacher Bee AI khi làm bài TOEIC LR</td><td><span class="status-pill s-stg">[STG] Wait Deploy</span></td><td><span class="pts-badge has-pts">2</span></td><td><span class="priority-icon">🔴</span></td><td><span class="assignee-chip">Trần Khắc Bình Dương</span></td></tr>
+<tr><td><a class="key-link" href="#">LEA1-921</a></td><td>[APP] Cho phép truy cập Teacher Bee AI khi làm bài TOEIC LR</td><td><span class="status-pill s-stg">[STG] Wait Deploy</span></td><td><span class="pts-badge has-pts">2</span></td><td><span class="priority-icon">🔴</span></td><td><span class="assignee-chip">cuongnghiem</span></td></tr>
+</tbody>
+  </table>
+</div>
+</div>
+<div class="epic-card">
+<div class="epic-header" onclick="toggleEpic(this)">
+  <span class="chevron">▶</span>
+  <span class="epic-key">LEA1-5</span>
+  <span class="epic-name">ADHOC</span>
+  <div class="progress-wrap">
+    <div class="progress-bar-outer"><div class="progress-bar-inner" style="width:100.0%;background:var(--green)"></div></div>
+    <span class="progress-label" style="color:var(--green)">1/1 · 100.0%</span>
+    <span style="font-size:16px">✅</span>
+  </div>
+</div>
+<div class="epic-body">
+  <table class="data-table">
+    <thead><tr><th>Key</th><th>Summary</th><th>Status</th><th>Pts</th><th>Priority</th><th>Assignee</th></tr></thead>
+    <tbody><tr><td><a class="key-link" href="#">LEA1-865</a></td><td>[BE] Chuyển các cấu hình hardcode liên quan đến việc check produc</td><td><span class="status-pill s-prd">[PRD] Wait Deploy</span></td><td><span class="pts-badge has-pts">5</span></td><td><span class="priority-icon">🟠</span></td><td><span class="assignee-chip">Đức Sơn Ngô</span></td></tr>
+</tbody>
+  </table>
+</div>
+</div>
+<div class="epic-card">
+<div class="epic-header" onclick="toggleEpic(this)">
+  <span class="chevron">▶</span>
+  <span class="epic-key">LEA3-549</span>
+  <span class="epic-name">HSK 3.0 - Phase 1</span>
+  <div class="progress-wrap">
+    <div class="progress-bar-outer"><div class="progress-bar-inner" style="width:44.8%;background:var(--red)"></div></div>
+    <span class="progress-label" style="color:var(--red)">13/29 · 44.8%</span>
+    <span style="font-size:16px">❌</span>
+  </div>
+</div>
+<div class="epic-body">
+  <table class="data-table">
+    <thead><tr><th>Key</th><th>Summary</th><th>Status</th><th>Pts</th><th>Priority</th><th>Assignee</th></tr></thead>
+    <tbody><tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-1021</a></td><td>[VWR] [WEB - TRT] Hiển thị màn kết quả chi tiết - level HSK 2</td><td><span class="status-pill s-todo">In Progress</span></td><td><span class="pts-badge has-pts">3</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">Trần Khắc Bình Dương</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-1020</a></td><td>[VWR] [APP] Hiển thị màn kết quả chi tiết - level HSK 2</td><td><span class="status-pill s-waiting">WAITING FOR TEST</span></td><td><span class="pts-badge has-pts">3</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">cuongnghiem</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-1019</a></td><td>[VWR][WEB-Learning] Tích hợp TRT vào source Learning - Luồng xem </td><td><span class="status-pill s-waiting">WAITING FOR TEST</span></td><td><span class="pts-badge has-pts">2</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">Trần Khắc Bình Dương</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-1018</a></td><td>[VWR][WEB-Learning] Tích hợp TRT vào source Learning - Luồng làm </td><td><span class="status-pill s-waiting">WAITING FOR TEST</span></td><td><span class="pts-badge has-pts">2</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">Trần Khắc Bình Dương</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-1017</a></td><td>[VWR][WEB-Learning] Tích hợp TRT vào source Learning - Luồng revi</td><td><span class="status-pill s-waiting">WAITING FOR TEST</span></td><td><span class="pts-badge has-pts">2</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">Trần Khắc Bình Dương</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-1016</a></td><td>[BE][Learning][LMS] Cập nhật Part config cho HSK 3.0</td><td><span class="status-pill s-waiting">WAITING FOR TEST</span></td><td><span class="pts-badge has-pts">3</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">Nam Nguyen Ba</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-1015</a></td><td>[VWR][BE][Learning] Review bộ API Submission Skill dành cho produ</td><td><span class="status-pill s-testing">TESTING</span></td><td><span class="pts-badge has-pts">5</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">thep200</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-1014</a></td><td>[VWR][BE][VR Service] Cập nhật Grading Service cho bài test VWR H</td><td><span class="status-pill s-todo">To Do</span></td><td><span class="pts-badge has-pts">5</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">thep200</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-1013</a></td><td>[VWR][BE][Learning] Xử lý cập nhật API Show Test, Show Submission</td><td><span class="status-pill s-testing">TESTING</span></td><td><span class="pts-badge has-pts">3</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">thep200</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-1011</a></td><td>[VWR] [APP] Hiển thị kết quả tổng quan</td><td><span class="status-pill s-waiting">WAITING FOR TEST</span></td><td><span class="pts-badge has-pts">3</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">cuongnghiem</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-1010</a></td><td>[VWR] [WEB-TRT] Hiển thị kết quả tổng quan</td><td><span class="status-pill s-waiting">WAITING FOR TEST</span></td><td><span class="pts-badge has-pts">3</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">Trần Khắc Bình Dương</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-1005</a></td><td>[VWR] [APP] Luồng làm bài chế độ phòng thi</td><td><span class="status-pill s-waiting">WAITING FOR TEST</span></td><td><span class="pts-badge has-pts">5</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">cuongnghiem</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-1004</a></td><td>[VWR] [WEB-TRT] Luồng làm bài chế độ phòng thi</td><td><span class="status-pill s-waiting">WAITING FOR TEST</span></td><td><span class="pts-badge has-pts">5</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">Nguyễn Văn Khánh</span></td></tr>
+<tr><td><a class="key-link" href="#">LEA1-1003</a></td><td>[VWR] [WEB - Learning] Hiển thị guideline chung cho VWR HSK 3.0</td><td><span class="status-pill s-stg">[STG] Wait Deploy</span></td><td><span class="pts-badge has-pts">2</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">Trần Khắc Bình Dương</span></td></tr>
+<tr><td><a class="key-link" href="#">LEA1-1002</a></td><td>[VWR] [APP] Hiển thị guideline chung cho VWR HSK 3.0</td><td><span class="status-pill s-stg">[STG] Wait Deploy</span></td><td><span class="pts-badge has-pts">2</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">cuongnghiem</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-994</a></td><td>[VWR] [WEB-TRT] Hiển thị màn review bài làm - level HSK 2</td><td><span class="status-pill s-testing">TESTING</span></td><td><span class="pts-badge has-pts">3</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">Nguyễn Văn Khánh</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-993</a></td><td>[VWR] [APP] Hiển thị màn review bài làm - level HSK 2</td><td><span class="status-pill s-testing">TESTING</span></td><td><span class="pts-badge has-pts">3</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">cuongnghiem</span></td></tr>
+<tr><td><a class="key-link" href="#">LEA1-992</a></td><td>[VWR] [APP] Luồng làm bài chế độ luyện tập - level HSK 2</td><td><span class="status-pill s-stg">[STG] Wait Deploy</span></td><td><span class="pts-badge has-pts">5</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">cuongnghiem</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-991</a></td><td>[VWR] [WEB-TRT] Luồng làm bài chế độ luyện tập - level HSK 2</td><td><span class="status-pill s-testing">TESTING</span></td><td><span class="pts-badge has-pts">5</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">Nguyễn Văn Khánh</span></td></tr>
+<tr><td><a class="key-link" href="#">LEA1-990</a></td><td>[VWR] [APP] Hiển thị hướng dẫn làm bài</td><td><span class="status-pill s-stg">[STG] Wait Deploy</span></td><td><span class="pts-badge has-pts">1</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">cuongnghiem</span></td></tr>
+<tr><td><a class="key-link" href="#">LEA1-989</a></td><td>[VWR] [WEB-TRT] Hiển thị hướng dẫn làm bài - chế độ luyện tập</td><td><span class="status-pill s-stg">[STG] Wait Deploy</span></td><td><span class="pts-badge has-pts">1</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">Nguyễn Văn Khánh</span></td></tr>
+<tr><td><a class="key-link" href="#">LEA1-988</a></td><td>[VWR] [WEB - Learning] Hiển thị màn chọn chế độ</td><td><span class="status-pill s-stg">[STG] Wait Deploy</span></td><td><span class="pts-badge has-pts">3</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">Trần Khắc Bình Dương</span></td></tr>
+<tr><td><a class="key-link" href="#">LEA1-987</a></td><td>[VWR] [APP] Hiển thị màn chọn chế độ</td><td><span class="status-pill s-stg">[STG] Wait Deploy</span></td><td><span class="pts-badge has-pts">3</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">cuongnghiem</span></td></tr>
+<tr><td><a class="key-link" href="#">LEA1-986</a></td><td>[VWR] [WEB - Learning] Hiển thị màn đề bài bài mẫu - level HSK 2</td><td><span class="status-pill s-stg">[STG] Wait Deploy</span></td><td><span class="pts-badge has-pts">2</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">Trần Khắc Bình Dương</span></td></tr>
+<tr><td><a class="key-link" href="#">LEA1-985</a></td><td>[VWR] [APP] Hiển thị màn đề bài bài mẫu - level HSK 2</td><td><span class="status-pill s-stg">[STG] Wait Deploy</span></td><td><span class="pts-badge has-pts">2</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">cuongnghiem</span></td></tr>
+<tr><td><a class="key-link" href="#">LEA1-973</a></td><td>[BE] Trả layout type cho dạng bài Single Choice</td><td><span class="status-pill s-stg">[STG] Wait Deploy</span></td><td><span class="pts-badge has-pts">1</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">thep200</span></td></tr>
+<tr><td><a class="key-link" href="#">LEA1-969</a></td><td>[BE] Update Package PrepModel và cập nhật Cấu hình cho Product Li</td><td><span class="status-pill s-stg">[STG] Wait Deploy</span></td><td><span class="pts-badge has-pts">2</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">thep200</span></td></tr>
+<tr><td><a class="key-link" href="#">LEA1-958</a></td><td>[WEB] Bổ sung layout hiển thị mới cho dạng bài Single Choice</td><td><span class="status-pill s-stg">[STG] Wait Deploy</span></td><td><span class="pts-badge has-pts">3</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">Trần Khắc Bình Dương</span></td></tr>
+<tr><td><a class="key-link" href="#">LEA1-957</a></td><td>[APP] Bổ sung layout hiển thị mới cho dạng bài Single Choice</td><td><span class="status-pill s-stg">[STG] Wait Deploy</span></td><td><span class="pts-badge has-pts">3</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">cuongnghiem</span></td></tr>
+</tbody>
+  </table>
+</div>
+</div>
+<div class="epic-card">
+<div class="epic-header" onclick="toggleEpic(this)">
+  <span class="chevron">▶</span>
+  <span class="epic-key">LEA3-548</span>
+  <span class="epic-name">DS Integration</span>
+  <div class="progress-wrap">
+    <div class="progress-bar-outer"><div class="progress-bar-inner" style="width:25.0%;background:var(--red)"></div></div>
+    <span class="progress-label" style="color:var(--red)">2/8 · 25.0%</span>
+    <span style="font-size:16px">❌</span>
+  </div>
+</div>
+<div class="epic-body">
+  <table class="data-table">
+    <thead><tr><th>Key</th><th>Summary</th><th>Status</th><th>Pts</th><th>Priority</th><th>Assignee</th></tr></thead>
+    <tbody><tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-1009</a></td><td>[WEB] Apply DS mới vào màn test detail</td><td><span class="status-pill s-todo">To Do</span></td><td><span class="pts-badge has-pts">5</span></td><td><span class="priority-icon">🔵</span></td><td><span class="assignee-chip">Trần Khắc Bình Dương</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-1008</a></td><td>[WEB] Apply DS mới vào màn section detail</td><td><span class="status-pill s-todo">To Do</span></td><td><span class="pts-badge no-pts">—</span></td><td><span class="priority-icon">🔵</span></td><td><span class="assignee-chip">Nguyễn Văn Khánh</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-1007</a></td><td>[APP] Apply DS mới vào màn test detail</td><td><span class="status-pill s-todo">To Do</span></td><td><span class="pts-badge has-pts">5</span></td><td><span class="priority-icon">🔵</span></td><td><span class="assignee-chip">cuongnghiem</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-1006</a></td><td>[APP] Apply DS mới vào màn lesson detail</td><td><span class="status-pill s-todo">To Do</span></td><td><span class="pts-badge has-pts">3</span></td><td><span class="priority-icon">🔵</span></td><td><span class="assignee-chip">cuongnghiem</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-872</a></td><td>[WEB] Apply design system mới cho màn Course detail</td><td><span class="status-pill s-testing">TESTING</span></td><td><span class="pts-badge has-pts">5</span></td><td><span class="priority-icon">🔵</span></td><td><span class="assignee-chip">Trần Khắc Bình Dương</span></td></tr>
+<tr><td><a class="key-link" href="#">LEA1-871</a></td><td>[APP] Apply design system mới cho màn Course detail</td><td><span class="status-pill s-stg">[STG] Wait Deploy</span></td><td><span class="pts-badge has-pts">5</span></td><td><span class="priority-icon">🔵</span></td><td><span class="assignee-chip">cuongnghiem</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-811</a></td><td>[WEB] Apply design system mới cho màn My Course</td><td><span class="status-pill s-testing">TESTING</span></td><td><span class="pts-badge has-pts">5</span></td><td><span class="priority-icon">🔵</span></td><td><span class="assignee-chip">Nguyễn Văn Khánh</span></td></tr>
+<tr><td><a class="key-link" href="#">LEA1-810</a></td><td>[APP] Apply design system mới cho màn My Course</td><td><span class="status-pill s-stg">[STG] Wait Deploy</span></td><td><span class="pts-badge has-pts">3</span></td><td><span class="priority-icon">🔵</span></td><td><span class="assignee-chip">cuongnghiem</span></td></tr>
+</tbody>
+  </table>
+</div>
+</div>
+<div class="epic-card">
+<div class="epic-header" onclick="toggleEpic(this)">
+  <span class="chevron">▶</span>
+  <span class="epic-key">LEA1-795</span>
+  <span class="epic-name">Streak</span>
+  <div class="progress-wrap">
+    <div class="progress-bar-outer"><div class="progress-bar-inner" style="width:0.0%;background:var(--red)"></div></div>
+    <span class="progress-label" style="color:var(--red)">0/1 · 0.0%</span>
+    <span style="font-size:16px">❌</span>
+  </div>
+</div>
+<div class="epic-body">
+  <table class="data-table">
+    <thead><tr><th>Key</th><th>Summary</th><th>Status</th><th>Pts</th><th>Priority</th><th>Assignee</th></tr></thead>
+    <tbody><tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-825</a></td><td>Cấu hình push noti trên Clevertap nhắc nhở user giữ streak </td><td><span class="status-pill s-dev">[DEV] Wait Deploy</span></td><td><span class="pts-badge has-pts">3</span></td><td><span class="priority-icon">🔴</span></td><td><span class="assignee-chip">Kiều Anh Hà</span></td></tr>
+</tbody>
+  </table>
+</div>
+</div>
+<div class="epic-card">
+<div class="epic-header" onclick="toggleEpic(this)">
+  <span class="chevron">▶</span>
+  <span class="epic-key">LEA1-999</span>
+  <span class="epic-name">Error Report Upgrade Mar 2026</span>
+  <div class="progress-wrap">
+    <div class="progress-bar-outer"><div class="progress-bar-inner" style="width:0.0%;background:var(--red)"></div></div>
+    <span class="progress-label" style="color:var(--red)">0/3 · 0.0%</span>
+    <span style="font-size:16px">❌</span>
+  </div>
+</div>
+<div class="epic-body">
+  <table class="data-table">
+    <thead><tr><th>Key</th><th>Summary</th><th>Status</th><th>Pts</th><th>Priority</th><th>Assignee</th></tr></thead>
+    <tbody><tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-998</a></td><td>[Error report platform] Tại chi tiết ticket, tạo dropdown show da</td><td><span class="status-pill s-waiting">WAITING FOR TEST</span></td><td><span class="pts-badge has-pts">5</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">Đức Sơn Ngô</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-997</a></td><td>[Error report platform] Hiển thị đúng module = “LR Test Practice”</td><td><span class="status-pill s-waiting">WAITING FOR TEST</span></td><td><span class="pts-badge has-pts">2</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">Đức Sơn Ngô</span></td></tr>
+<tr style="opacity:0.7"><td><a class="key-link" href="#">LEA1-995</a></td><td>[Error report platform] Cho phép tick chọn các ticket có cùng nội</td><td><span class="status-pill s-todo">Pending</span></td><td><span class="pts-badge no-pts">—</span></td><td><span class="priority-icon">🟡</span></td><td><span class="assignee-chip">Unassigned</span></td></tr>
+</tbody>
+  </table>
+</div>
+</div>
+</div>
+  </div>
+</div>
+
+<div id="tab-bug" class="tab-content">
+  <div class="metrics-grid">
+    <div class="metric-card good"><div class="metric-label">Bug Fix Rate</div><div class="metric-value">95.5%</div><div class="metric-sub">21 / 22 fixed</div><div class="metric-badge badge-good">✅ Tốt</div></div>
+    <div class="metric-card info"><div class="metric-label">Tổng Bug</div><div class="metric-value">22</div><div class="metric-sub">bugs found</div></div>
+    <div class="metric-card bad"><div class="metric-label">Bug / Story Point</div><div class="metric-value">46.8%</div><div class="metric-sub">benchmark ≤ 15%</div><div class="metric-badge badge-bad">❌ Nguy hiểm</div></div>
+    <div class="metric-card good"><div class="metric-label">Bug Reopen</div><div class="metric-value">0</div><div class="metric-sub">benchmark &lt; 5%</div><div class="metric-badge badge-good">✅ Tốt</div></div>
+    <div class="metric-card good"><div class="metric-label">High/Critical</div><div class="metric-value">0.0%</div><div class="metric-sub">0 / 22 bugs</div><div class="metric-badge badge-good">✅ Tốt</div></div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card"><div class="chart-title">Bug theo Priority</div><div class="chart-wrap"><canvas id="chartBugPriority"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Bug theo Platform</div><div class="chart-wrap"><canvas id="chartBugPlatform"></canvas></div></div>
+    <div class="chart-card"><div class="chart-title">Bug theo Loại lỗi</div><div class="chart-wrap tall"><canvas id="chartBugType"></canvas></div></div>
+  </div>
+
+  <div class="section">
+    <div class="section-header"><div class="section-title">Danh sách Bug chi tiết</div><div class="section-badge">22 bugs · 95.5% fixed</div></div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+      <table class="data-table"><thead><tr><th>#</th><th>Bug Key</th><th>Summary</th><th>Priority</th><th>Platform</th><th>Loại</th><th>Status</th></tr></thead>
+      <tbody><tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">01</td><td><a class="key-link" href="#">LEA1-1064</a></td><td style="font-size:12px">Lỗi đang không lấy hướng dẫn theo API</td><td><span class="priority-icon">🟡</span> Medium</td><td><span class="platform-badge plat-web">Web</span></td><td><span class="bug-type-badge type-content">Content</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">02</td><td><a class="key-link" href="#">LEA1-1058</a></td><td style="font-size:12px">Lỗi bookmarked true mà không thấy UI icon active</td><td><span class="priority-icon">🔵</span> Low</td><td><span class="platform-badge plat-app">iOS/Android</span></td><td><span class="bug-type-badge type-content">Content</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">03</td><td><a class="key-link" href="#">LEA1-1057</a></td><td style="font-size:12px">Lỗi content btn Return to test</td><td><span class="priority-icon">🔵</span> Low</td><td><span class="platform-badge plat-app">iOS/Android</span></td><td><span class="bug-type-badge type-content">Content</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">04</td><td><a class="key-link" href="#">LEA1-1055</a></td><td style="font-size:12px">Lỗi content btn Stay and finish</td><td><span class="priority-icon">🔵</span> Low</td><td><span class="platform-badge plat-app">iOS/Android</span></td><td><span class="bug-type-badge type-content">Content</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">05</td><td><a class="key-link" href="#">LEA1-1053</a></td><td style="font-size:12px">Lỗi UI còn viền mờ trong cục Your progress</td><td><span class="priority-icon">🔵</span> Low</td><td><span class="platform-badge plat-app">iOS/Android</span></td><td><span class="bug-type-badge type-gui">GUI</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">06</td><td><a class="key-link" href="#">LEA1-1050</a></td><td style="font-size:12px">Lỗi background case hoàn thành course</td><td><span class="priority-icon">🟡</span> Medium</td><td><span class="platform-badge plat-app">iOS/Android</span></td><td><span class="bug-type-badge type-gui">GUI</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">07</td><td><a class="key-link" href="#">LEA1-1049</a></td><td style="font-size:12px">Lỗi thừa padding bottom của card course</td><td><span class="priority-icon">🔵</span> Low</td><td><span class="platform-badge ">Unknown</span></td><td><span class="bug-type-badge ">Unknown</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">08</td><td><a class="key-link" href="#">LEA1-1048</a></td><td style="font-size:12px">Lỗi scroll chưa pin và màu icon</td><td><span class="priority-icon">🟡</span> Medium</td><td><span class="platform-badge plat-app">iOS/Android</span></td><td><span class="bug-type-badge type-gui">GUI</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">09</td><td><a class="key-link" href="#">LEA1-1047</a></td><td style="font-size:12px">Lỗi content btn chuyển Next -> Complete</td><td><span class="priority-icon">🟡</span> Medium</td><td><span class="platform-badge plat-app">iOS/Android</span></td><td><span class="bug-type-badge type-gui">GUI</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">10</td><td><a class="key-link" href="#">LEA1-1046</a></td><td style="font-size:12px">Lỗi UI title và notes</td><td><span class="priority-icon">🟡</span> Medium</td><td><span class="platform-badge plat-app">iOS/Android</span></td><td><span class="bug-type-badge type-gui">GUI</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">11</td><td><a class="key-link" href="#">LEA1-1044</a></td><td style="font-size:12px">Lỗi UI màu disclaimer khi có 1 part</td><td><span class="priority-icon">🟡</span> Medium</td><td><span class="platform-badge plat-web">Web</span></td><td><span class="bug-type-badge type-gui">GUI</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">12</td><td><a class="key-link" href="#">LEA1-1043</a></td><td style="font-size:12px">Lỗi disclaimer khi chỉ có 1 part</td><td><span class="priority-icon">🟡</span> Medium</td><td><span class="platform-badge plat-app">iOS/Android</span></td><td><span class="bug-type-badge type-content">Content</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">13</td><td><a class="key-link" href="#">LEA1-1042</a></td><td style="font-size:12px">Lỗi chưa focus vào đúng level user chọn</td><td><span class="priority-icon">🟡</span> Medium</td><td><span class="platform-badge plat-web">Web</span></td><td><span class="bug-type-badge type-gui">GUI</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">14</td><td><a class="key-link" href="#">LEA1-1041</a></td><td style="font-size:12px">Lỗi chưa tự focus vào tab level truy cập</td><td><span class="priority-icon">🟡</span> Medium</td><td><span class="platform-badge plat-app">iOS/Android</span></td><td><span class="bug-type-badge type-gui">GUI</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">15</td><td><a class="key-link" href="#">LEA1-1040</a></td><td style="font-size:12px">Lỗi UI khi không nhập ảnh</td><td><span class="priority-icon">🟡</span> Medium</td><td><span class="platform-badge plat-web">Web</span></td><td><span class="bug-type-badge type-gui">GUI</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">16</td><td><a class="key-link" href="#">LEA1-1039</a></td><td style="font-size:12px">Lỗi UI mục Part list</td><td><span class="priority-icon">🟡</span> Medium</td><td><span class="platform-badge plat-web">Web</span></td><td><span class="bug-type-badge type-gui">GUI</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">17</td><td><a class="key-link" href="#">LEA1-1038</a></td><td style="font-size:12px">Lỗi màu text một số chỗ</td><td><span class="priority-icon">🟡</span> Medium</td><td><span class="platform-badge plat-web">Web</span></td><td><span class="bug-type-badge type-gui">GUI</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">18</td><td><a class="key-link" href="#">LEA1-1037</a></td><td style="font-size:12px">Lỗi check box thừa Text I understand</td><td><span class="priority-icon">🟡</span> Medium</td><td><span class="platform-badge plat-app">iOS/Android</span></td><td><span class="bug-type-badge type-content">Content</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">19</td><td><a class="key-link" href="#">LEA1-1033</a></td><td style="font-size:12px">Lỗi UI thanh search</td><td><span class="priority-icon">🟡</span> Medium</td><td><span class="platform-badge plat-app">iOS/Android</span></td><td><span class="bug-type-badge type-gui">GUI</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">20</td><td><a class="key-link" href="#">LEA1-1024</a></td><td style="font-size:12px">Lỗi đang check cả expired_date + active</td><td><span class="priority-icon">🟡</span> Medium</td><td><span class="platform-badge plat-api">API</span></td><td><span class="bug-type-badge type-func">Function</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">21</td><td><a class="key-link" href="#">LEA1-1001</a></td><td style="font-size:12px">HSK 3.0: Lỗi api không lấy được thông tin course</td><td><span class="priority-icon">🟡</span> Medium</td><td><span class="platform-badge plat-api">API</span></td><td><span class="bug-type-badge type-func">Function</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+<tr><td style="color:var(--text-muted);font-family:monospace;font-size:11px">22</td><td><a class="key-link" href="#">LEA1-1000</a></td><td style="font-size:12px">Lỗi chưa đổi tên line HSK sang HSK 2.0</td><td><span class="priority-icon">🟡</span> Medium</td><td><span class="platform-badge plat-api">API</span></td><td><span class="bug-type-badge type-content">Content</span></td><td><span class="status-pill s-done">Done</span></td></tr>
+</tbody></table>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header"><div class="section-title">Chỉ số chất lượng tổng hợp</div></div>
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+      <table class="data-table quality-row"><thead><tr><th>Chỉ số</th><th>Giá trị</th><th>Benchmark</th><th>Đánh giá</th></tr></thead>
+      <tbody>
+        <tr><td>Completion Rate</td><td style="font-family:monospace;font-weight:600;color:var(--red)">40.9%</td><td>≥ 80%</td><td><span class="metric-badge badge-bad">❌ Không đạt</span></td></tr>
+        <tr><td>Bug Fix Rate</td><td style="font-family:monospace;font-weight:600;color:var(--green)">95.5%</td><td>≥ 80%</td><td><span class="metric-badge badge-good">✅ Tốt</span></td></tr>
+        <tr><td>Bug / Story Point</td><td style="font-family:monospace;font-weight:600;color:var(--red)">46.8%</td><td>≤ 15%</td><td><span class="metric-badge badge-bad">❌ Nguy hiểm</span></td></tr>
+        <tr><td>Bug Reopen Rate</td><td style="font-family:monospace;font-weight:600;color:var(--green)">0%</td><td>&lt; 5%</td><td><span class="metric-badge badge-good">✅ Tốt</span></td></tr>
+        <tr><td>High/Critical Bug</td><td style="font-family:monospace;font-weight:600;color:var(--green)">0.0%</td><td>&lt; 40%</td><td><span class="metric-badge badge-good">✅ Tốt</span></td></tr>
+        <tr><td>Carry-Over Rate</td><td style="font-family:monospace;font-weight:600;color:var(--yellow)">22.7%</td><td>≤ 20%</td><td><span class="metric-badge badge-warn">⚠️ Cần cải thiện</span></td></tr>
+      </tbody></table>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="footer">Learning 1 Squad · LEARN 1 Sprint 71 · Data: Jira (prepvn.atlassian.net) · 24/03/2026</div>
+
+<script>
+function switchTab(tab) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  event.currentTarget.classList.add('active');
+}
+function toggleEpic(el) {
+  const card = el.closest('.epic-card');
+  card.classList.toggle('open');
+}
+
+const COLORS = { green:'#3fb950', yellow:'#d29922', red:'#f85149', blue:'#58a6ff', purple:'#bc8cff', teal:'#3ddba4', orange:'#f0a05a' };
+const chartOpts = { responsive:true, maintainAspectRatio:false };
+
+// Epic bar
+new Chart(document.getElementById('chartEpicBar'), {
+  type:'bar',
+  data:{
+    labels:["Teacher Bee AI in ", "ADHOC", "HSK 3.0 - Phase 1", "DS Integration", "Streak", "Error Report Upgra"],
+    datasets:[
+      {label:'Hoàn thành',data:[2, 1, 13, 2, 0, 0],backgroundColor:COLORS.green,borderRadius:4},
+      {label:'Chưa xong',data:[0, 0, 16, 6, 1, 3],backgroundColor:COLORS.yellow,borderRadius:4}
+    ]
+  },
+  options:{...chartOpts,plugins:{legend:{position:'top',labels:{boxWidth:12}}},scales:{x:{stacked:true,grid:{color:'#21262d'}},y:{stacked:true,grid:{color:'#21262d'}}}}
+});
+
+// Points doughnut
+new Chart(document.getElementById('chartPoints'), {
+  type:'doughnut',
+  data:{labels:['Hoàn thành (47)',  'Chưa xong (88)'],datasets:[{data:[47,88],backgroundColor:[COLORS.green,COLORS.yellow],borderWidth:0}]},
+  options:{...chartOpts,cutout:'65%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:14}}}}
+});
+
+// Status bar
+new Chart(document.getElementById('chartStatus'), {
+  type:'bar',
+  data:{labels:["[STG] Wait to Deploy", "[DEV] Wait to Deploy", "[PRD] Wait to Deploy", "In Progress", "WAITING FOR TEST", "TESTING", "To Do", "Pending"],datasets:[{data:[17, 1, 1, 1, 11, 7, 5, 1],backgroundColor:[COLORS.green,COLORS.teal,COLORS.blue,COLORS.orange,COLORS.yellow,COLORS.red,COLORS.purple],borderRadius:5}]},
+  options:{indexAxis:'y',...chartOpts,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#21262d'}},y:{grid:{display:false}}}}
+});
+
+// Assignee
+new Chart(document.getElementById('chartAssignee'), {
+  type:'bar',
+  data:{labels:["Tr\u1ea7n", "cuongnghiem", "Ki\u1ec1u", "\u0110\u1ee9c", "Nam", "thep200", "Nguy\u1ec5n", "Unassigned"],datasets:[{label:'Done',data:[5, 9, 0, 1, 0, 2, 1, 0],backgroundColor:COLORS.green,borderRadius:4},{label:'Chưa xong',data:[7, 6, 1, 2, 1, 3, 5, 1],backgroundColor:COLORS.yellow,borderRadius:4}]},
+  options:{...chartOpts,plugins:{legend:{position:'top',labels:{boxWidth:12}}},scales:{x:{stacked:true,grid:{color:'#21262d'}},y:{stacked:true,grid:{color:'#21262d'}}}}
+});
+
+// Carry-over
+var coD = 7;
+var coO = 10 - coD;
+var newD = 18 - coD;
+var newO = 26 - coO;
+new Chart(document.getElementById('chartCarryOver'), {
+  type:'doughnut',
+  data:{labels:['Carry-over Done ('+coD+')','Carry-over Open ('+coO+')','New Done ('+newD+')','New Open ('+newO+')'],datasets:[{data:[coD,coO,newD,newO],backgroundColor:[COLORS.green,COLORS.red,COLORS.teal,COLORS.yellow],borderWidth:0}]},
+  options:{...chartOpts,cutout:'60%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:12,font:{size:11}}}}}
+});
+
+// Bug priority
+new Chart(document.getElementById('chartBugPriority'), {
+  type:'doughnut',
+  data:{labels:['Medium (17)','Low (5)'],datasets:[{data:[17,5],backgroundColor:[COLORS.yellow,COLORS.blue],borderWidth:0}]},
+  options:{...chartOpts,cutout:'60%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:14}}}}
+});
+
+// Bug platform
+new Chart(document.getElementById('chartBugPlatform'), {
+  type:'doughnut',
+  data:{labels:["API (3)", "Web (6)", "Unknown (3)", "iOS/Android (10)"],datasets:[{data:[3, 6, 3, 10],backgroundColor:[COLORS.blue,COLORS.purple,COLORS.teal,COLORS.yellow],borderWidth:0}]},
+  options:{...chartOpts,cutout:'60%',plugins:{legend:{position:'bottom',labels:{boxWidth:10,padding:14}}}}
+});
+
+// Bug type
+new Chart(document.getElementById('chartBugType'), {
+  type:'bar',
+  data:{labels:["Function", "GUI", "Content", "Unknown"],datasets:[{data:[1, 11, 7, 3],backgroundColor:[COLORS.blue,COLORS.teal,COLORS.purple,COLORS.yellow],borderRadius:5}]},
+  options:{...chartOpts,plugins:{legend:{display:false}},scales:{x:{grid:{color:'#21262d'}},y:{grid:{color:'#21262d'},ticks:{stepSize:2}}}}
+});
+</script>
+</body>
+</html>
